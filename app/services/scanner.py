@@ -1,6 +1,7 @@
 import shutil
 import re
 import unicodedata
+import logging
 from pathlib import Path
 
 from mutagen import File as MutagenFile
@@ -13,6 +14,7 @@ from app.models import Album, Series, Track
 
 AUDIO_EXTENSIONS = {".mp3", ".m4a", ".flac", ".ogg", ".wav"}
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+logger = logging.getLogger(__name__)
 
 
 def _natural_sort_key(value: str) -> list[int | str]:
@@ -109,9 +111,11 @@ def _stage_flat_inbox_files(inbox_root: Path) -> int:
     stem_targets: dict[str, str] = {}
 
     for file_path in audio_files:
-        album_name = _read_album_name_from_metadata(file_path) or _parse_flat_filename(file_path)
-        if album_name is None:
-            continue
+        album_name = (
+            _read_album_name_from_metadata(file_path)
+            or _parse_flat_filename(file_path)
+            or _normalize_text(file_path.stem)
+        )
 
         target_dir = inbox_root / album_name
         target_dir.mkdir(parents=True, exist_ok=True)
@@ -355,19 +359,21 @@ def process_inbox(session: Session) -> dict:
             return "duplicate"
 
         try:
-            shutil.move(str(album_dir), str(target_dir))
-            _upsert_album(session, target_dir, series_name, album_name)
-            processed_target = processed_root / series_name
-            processed_target.mkdir(parents=True, exist_ok=True)
-            (processed_target / f"{album_name}.processed").write_text("ok", encoding="utf-8")
+            with session.begin_nested():
+                shutil.move(str(album_dir), str(target_dir))
+                _upsert_album(session, target_dir, series_name, album_name)
+                processed_target = processed_root / series_name
+                processed_target.mkdir(parents=True, exist_ok=True)
+                (processed_target / f"{album_name}.processed").write_text("ok", encoding="utf-8")
             return "added"
         except Exception:
+            logger.exception("Failed to import album %s", album_dir)
             reject_target = rejected_root / series_name / album_name
             reject_target.parent.mkdir(parents=True, exist_ok=True)
             if reject_target.exists():
                 shutil.rmtree(reject_target)
-            if album_dir.exists():
-                shutil.move(str(album_dir), str(reject_target))
+            source = target_dir if target_dir.exists() else album_dir
+            shutil.move(str(source), str(reject_target))
             return "rejected"
 
     for inbox_child in sorted(path for path in inbox_root.iterdir() if path.is_dir()):

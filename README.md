@@ -16,6 +16,7 @@ Python web interface to manage kids audiobooks from folders and upload selected 
   - use image from album folder if available
   - else extract embedded artwork from first audio file
 - Album selection with 90-minute cap
+- Compact sticky toolbar shows the Tonie selector, playlist duration, and numbered stories; upload follows selection order
 - Upload flow with configurable figure id and pluggable `my-tonies` API client
 
 ## Project structure
@@ -79,6 +80,7 @@ For flat drops directly in `data/inbox`, ingest now groups files by embedded aud
 - Album from `Album`
 
 If tags are missing, filename parsing is used as fallback.
+If neither provides an album, the audio filename (without extension) is used as its album name.
 
 Then press **Process Inbox** in the UI (or `POST /scan`).
 

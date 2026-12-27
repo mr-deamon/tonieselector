@@ -334,11 +334,13 @@ async def upload_to_tonie(
         )
         .scalars()
         .all()
-        if selected_album_ids
-        else []
     )
+    albums_by_id = {album.id: album for album in albums}
+    if any(album_id not in albums_by_id for album_id in selected_album_ids):
+        return await _render_with_message(request, db, "One or more selected stories were not found.", "error")
+    ordered_albums = [albums_by_id[album_id] for album_id in dict.fromkeys(selected_album_ids)]
 
-    total_duration = sum(album.duration_seconds for album in albums)
+    total_duration = sum(album.duration_seconds for album in ordered_albums)
     if total_duration > 5400:
         return await _render_with_message(request, db, "Selected albums exceed 90 minutes.", "error")
 
@@ -347,7 +349,7 @@ async def upload_to_tonie(
         return await _render_with_message(request, db, "Figure ID is required.", "error")
 
     file_paths: list[Path] = []
-    for album in albums:
+    for album in ordered_albums:
         file_paths.extend(Path(track.path) for track in sorted(album.tracks, key=lambda item: item.track_no))
 
     client = MyToniesClient()
