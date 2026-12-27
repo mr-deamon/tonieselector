@@ -26,56 +26,45 @@
     {% endif %}
 
     <form action="/upload-to-tonie" method="post" id="upload-form">
-      {% if figure_options and figure_options | length > 1 %}
-        <div class="tonie-picker-section">
-          <p class="picker-title">Choose a Tonie</p>
-          <div class="tonie-grid" role="radiogroup" aria-label="Tonie figure">
-            {% for option in figure_options %}
-              <label class="tonie-card">
-                <input
-                  type="radio"
-                  name="figure_id"
-                  value="{{ option.id }}"
-                  {% if option.id == selected_figure_id %}checked{% endif %}
-                  {% if not selected_figure_id and loop.first %}checked{% endif %}
-                />
-                <div class="tonie-image-wrap">
-                  {% set tonie_image = option.image_url %}
-                  {% if tonie_image %}
-                    <img src="{{ tonie_image }}" alt="{{ option.name }}" loading="lazy" />
-                  {% else %}
-                    <img src="/static/placeholder.svg" alt="{{ option.name }}" loading="lazy" />
-                  {% endif %}
-                </div>
-                <div class="tonie-name" title="{{ option.name }}">{{ option.name }}</div>
-              </label>
-            {% endfor %}
-          </div>
-          {% if figure_api_error %}
-            <small class="hint">Could not load figures from API. Using fallback selector values.</small>
-          {% endif %}
-        </div>
-      {% elif figure_options and figure_options | length == 1 %}
-        <input type="hidden" name="figure_id" value="{{ figure_options[0].id }}" />
-      {% else %}
-        <div class="tonie-picker-section">
-          <input type="text" name="figure_id" value="{{ selected_figure_id or default_figure_id }}" placeholder="tonie-figure-id" />
-          {% if figure_api_error %}
-            <small class="hint">Could not load figures from API. Using fallback selector values.</small>
-          {% endif %}
-        </div>
-      {% endif %}
-
       <div class="action-bar">
+        {% if figure_options %}
+          <fieldset class="figure-picker">
+            <legend>Choose a Tonie
+              {% if figure_api_error %}
+                <small class="figure-warning" title="Could not load figures from API. Using fallback selector values." aria-label="Fallback figure list">⚠</small>
+              {% endif %}
+            </legend>
+            <div class="figure-cards">
+              {% for option in figure_options %}
+                <label class="figure-card">
+                  <input type="radio" name="figure_id" value="{{ option.id }}"
+                    {% if option.id == selected_figure_id or (not selected_figure_id and loop.first) %}checked{% endif %} />
+                  <img src="{{ option.image_url or '/static/placeholder.svg' }}" alt="" />
+                  <span title="{{ option.name }}">{{ option.name }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+        {% else %}
+          <label class="figure-picker">Tonie ID
+            <input type="text" name="figure_id" value="{{ selected_figure_id or default_figure_id }}" placeholder="Figure ID" />
+            {% if figure_api_error %}
+              <small class="figure-warning">Could not load figures from API.</small>
+            {% endif %}
+          </label>
+        {% endif %}
+        <div class="selection-row" id="selection-row" hidden>
+          <ol class="selected-stories" id="selected-stories" aria-label="Upload order" aria-live="polite"></ol>
+          <button type="button" class="secondary" id="clear-selection">Clear</button>
+        </div>
         <div class="duration-wrap">
-          <div class="duration-label">Playlist duration</div>
+          <div class="duration"><span id="total-minutes">0</span> / 90 min</div>
           <div class="duration-bar-track">
             <div class="duration-bar-fill" id="bar-fill"></div>
           </div>
-          <div class="duration"><span id="total-minutes">0</span> min / 90 min</div>
           <small id="duration-hint" class="duration-hint" aria-live="polite"></small>
         </div>
-        <button type="submit" id="upload-button">🚀 Upload to Tonie</button>
+        <button type="submit" id="upload-button">🚀 Upload</button>
       </div>
 
       <div class="section-header">
@@ -99,6 +88,7 @@
                     value="{{ album.id }}"
                     data-duration="{{ album.duration_seconds }}"
                     data-series="{{ group.series_slug }}"
+                    data-name="{{ album.name }}"
                   />
                   <div class="poster-wrap">
                     {% if album.poster_path %}
@@ -141,6 +131,8 @@
     const durationHintNode = document.getElementById('duration-hint');
     const uploadButton     = document.getElementById('upload-button');
     const barFill          = document.getElementById('bar-fill');
+    const form = document.getElementById('upload-form');
+    const selectedOrder = [];
     const maxSeconds = 5400;
 
     function updateTotals(changedBox = null) {
@@ -153,10 +145,30 @@
         total = checkboxes
           .filter((box) => box.checked)
           .reduce((sum, box) => sum + Number(box.dataset.duration || 0), 0);
-        durationHintNode.textContent = 'That would exceed 90 minutes — pick a shorter mix.';
+        durationHintNode.textContent = '90 min max';
       } else {
         durationHintNode.textContent = '';
       }
+
+      for (let index = selectedOrder.length - 1; index >= 0; index--) {
+        if (!selectedOrder[index].checked) selectedOrder.splice(index, 1);
+      }
+      checkboxes.forEach((box) => {
+        if (box.checked && !selectedOrder.includes(box)) selectedOrder.push(box);
+      });
+      const stories = document.getElementById('selected-stories');
+      stories.replaceChildren();
+      checkboxes.forEach((box) => {
+        box.closest('.album').querySelector('.poster-wrap').dataset.order =
+          box.checked ? String(selectedOrder.indexOf(box) + 1) : '';
+      });
+      selectedOrder.forEach((box) => {
+        const item = document.createElement('li');
+        item.textContent = box.dataset.name;
+        item.title = box.dataset.name;
+        stories.append(item);
+      });
+      document.getElementById('selection-row').hidden = selectedOrder.length === 0;
 
       const pct = Math.min((total / maxSeconds) * 100, 100);
       barFill.style.width = pct + '%';
@@ -175,6 +187,18 @@
     checkboxes.forEach((box) => {
       box.addEventListener('change', () => updateTotals(box));
     });
+
+    document.getElementById('clear-selection').addEventListener('click', () => {
+      checkboxes.forEach((box) => { box.checked = false; });
+      updateTotals();
+    });
+
+    const actionBar = document.querySelector('.action-bar');
+    function updateCompact() {
+      if (window.scrollY > 130) actionBar.classList.add('compact');
+      if (window.scrollY < 40) actionBar.classList.remove('compact');
+    }
+    window.addEventListener('scroll', updateCompact, { passive: true });
 
     seriesToggles.forEach((toggle) => {
       toggle.addEventListener('change', () => {
@@ -201,12 +225,18 @@
     });
 
     updateTotals();
+    updateCompact();
 
-    document.getElementById('upload-form').addEventListener('submit', function (event) {
+    form.addEventListener('formdata', (event) => {
+      event.formData.delete('selected_album_ids');
+      selectedOrder.forEach((box) => event.formData.append('selected_album_ids', box.value));
+    });
+
+    form.addEventListener('submit', function (event) {
       const hasSelection = checkboxes.some((box) => box.checked);
       if (!hasSelection) {
         event.preventDefault();
-        durationHintNode.textContent = 'Select at least one story before uploading.';
+        durationHintNode.textContent = 'Select a story';
         return;
       }
       const overlay = document.getElementById('upload-overlay');
