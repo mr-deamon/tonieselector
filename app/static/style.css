@@ -114,7 +114,9 @@ body {
   position: sticky;
   top: 8px;
   z-index: 50;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 95px auto;
+  grid-template-areas: "figures duration upload" "selection selection selection";
   align-items: center;
   gap: 8px;
   background: rgba(30, 41, 59, 0.92);
@@ -125,63 +127,111 @@ body {
   box-shadow: var(--shadow-card);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  flex-wrap: wrap;
 }
 
 .action-bar #upload-button {
-  flex-shrink: 0;
+  grid-area: upload;
+  margin-top: 14px;
   padding: 8px 12px;
   font-size: 0.78rem;
   min-height: 36px;
 }
 
-.tonie-control {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 0 1 200px;
+.figure-picker {
+  grid-area: figures;
+  border: 0;
+  margin: 0;
+  padding: 0;
   min-width: 0;
   font-size: 0.68rem;
   font-weight: 700;
   color: var(--sky);
 }
 
-.tonie-input {
+.figure-picker legend { padding: 0 0 3px; }
+
+.figure-cards {
   display: flex;
-  align-items: center;
   gap: 6px;
-  min-width: 0;
 }
 
-.tonie-input img {
-  width: 30px;
-  height: 30px;
+.figure-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 74px;
+  min-width: 44px;
+  padding: 4px;
+  border: 2px solid var(--border);
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.figure-card input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.figure-card:has(input:checked) {
+  border-color: var(--sky);
+  box-shadow: 0 0 0 2px var(--sky-glow);
+}
+
+.figure-card:has(input:focus-visible) {
+  outline: 2px solid var(--sky);
+}
+
+.figure-card img {
+  width: 54px;
+  height: 54px;
   border-radius: 5px;
   object-fit: cover;
 }
 
-.tonie-input img[hidden] { display: none; }
-
-.tonie-input select, .tonie-input input[type="text"] {
-  min-width: 0;
+.figure-card span {
   width: 100%;
-  height: 30px;
-  padding: 2px 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-xs);
-  background: var(--surface-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
   color: var(--text);
-  font-size: 0.78rem;
 }
 
-.tonie-input select:focus, .tonie-input input[type="text"]:focus {
-  outline: 2px solid var(--sky);
+.action-bar.compact .figure-card {
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+}
+
+.action-bar.compact .figure-card img { width: 36px; height: 36px; }
+.action-bar.compact .figure-card span { display: none; }
+
+.figure-picker input[type="text"] {
+  width: min(100%, 200px);
+  padding: 5px 8px;
+  font-size: 0.78rem;
 }
 
 .figure-warning {
   color: var(--amber);
   font-size: 0.65rem;
 }
+
+.selection-row {
+  grid-area: selection;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.selection-row[hidden] { display: none; }
 
 .selected-stories {
   display: flex;
@@ -194,8 +244,6 @@ body {
   list-style: none;
   counter-reset: story;
 }
-
-.selected-stories:empty { display: none; }
 
 .selected-stories li {
   flex: 0 0 auto;
@@ -215,8 +263,18 @@ body {
   color: var(--amber);
 }
 
+.selection-row #clear-selection {
+  width: auto;
+  min-width: 48px;
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 0.75rem;
+}
+
 /* ── Duration gauge ─────────────────────────────────────────── */
 .duration-wrap {
+  grid-area: duration;
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -725,9 +783,12 @@ input[type="text"]:focus { outline: none; border-color: var(--sky); }
   .container { padding: 12px 12px 40px; }
   .header    { flex-direction: column; align-items: flex-start; }
 
-  .tonie-control { flex: 1 1 120px; }
-  .duration-wrap { order: 3; }
-  .selected-stories { order: 4; flex: 1 1 auto; }
+  .action-bar {
+    grid-template-columns: minmax(0, 1fr) 95px auto;
+    grid-template-areas: "figures figures figures" ". duration upload" "selection selection selection";
+  }
+  .duration-wrap, .action-bar #upload-button { margin-top: 0; }
+  .figure-card { flex: 1; width: auto; }
 
   .album-grid {
     grid-template-columns: repeat(2, 1fr);

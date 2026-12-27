@@ -27,26 +27,36 @@
 
     <form action="/upload-to-tonie" method="post" id="upload-form">
       <div class="action-bar">
-        <label class="tonie-control">
-          <span>Tonie
+        {% if figure_options %}
+          <fieldset class="figure-picker">
+            <legend>Choose a Tonie
+              {% if figure_api_error %}
+                <small class="figure-warning" title="Could not load figures from API. Using fallback selector values." aria-label="Fallback figure list">⚠</small>
+              {% endif %}
+            </legend>
+            <div class="figure-cards">
+              {% for option in figure_options %}
+                <label class="figure-card">
+                  <input type="radio" name="figure_id" value="{{ option.id }}"
+                    {% if option.id == selected_figure_id or (not selected_figure_id and loop.first) %}checked{% endif %} />
+                  <img src="{{ option.image_url or '/static/placeholder.svg' }}" alt="" />
+                  <span title="{{ option.name }}">{{ option.name }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+        {% else %}
+          <label class="figure-picker">Tonie ID
+            <input type="text" name="figure_id" value="{{ selected_figure_id or default_figure_id }}" placeholder="Figure ID" />
             {% if figure_api_error %}
-              <small class="figure-warning" title="Could not load figures from API. Using fallback selector values." aria-label="Fallback figure list">⚠</small>
+              <small class="figure-warning">Could not load figures from API.</small>
             {% endif %}
-          </span>
-          <span class="tonie-input">
-            <img id="selected-figure-image" alt="" hidden />
-            {% if figure_options %}
-              <select name="figure_id">
-                {% for option in figure_options %}
-                  <option value="{{ option.id }}" data-image="{{ option.image_url or '' }}" {% if option.id == selected_figure_id %}selected{% endif %}>{{ option.name }}</option>
-                {% endfor %}
-              </select>
-            {% else %}
-              <input type="text" name="figure_id" value="{{ selected_figure_id or default_figure_id }}" placeholder="Figure ID" />
-            {% endif %}
-          </span>
-        </label>
-        <ol class="selected-stories" id="selected-stories" aria-label="Upload order" aria-live="polite"></ol>
+          </label>
+        {% endif %}
+        <div class="selection-row" id="selection-row" hidden>
+          <ol class="selected-stories" id="selected-stories" aria-label="Upload order" aria-live="polite"></ol>
+          <button type="button" class="secondary" id="clear-selection">Clear</button>
+        </div>
         <div class="duration-wrap">
           <div class="duration"><span id="total-minutes">0</span> / 90 min</div>
           <div class="duration-bar-track">
@@ -158,6 +168,7 @@
         item.title = box.dataset.name;
         stories.append(item);
       });
+      document.getElementById('selection-row').hidden = selectedOrder.length === 0;
 
       const pct = Math.min((total / maxSeconds) * 100, 100);
       barFill.style.width = pct + '%';
@@ -177,14 +188,17 @@
       box.addEventListener('change', () => updateTotals(box));
     });
 
-    function updateFigure() {
-      const figure = form.querySelector('select[name="figure_id"]');
-      const image = document.getElementById('selected-figure-image');
-      const url = figure?.selectedOptions[0]?.dataset.image;
-      image.hidden = !url;
-      if (url) image.src = url;
+    document.getElementById('clear-selection').addEventListener('click', () => {
+      checkboxes.forEach((box) => { box.checked = false; });
+      updateTotals();
+    });
+
+    const actionBar = document.querySelector('.action-bar');
+    function updateCompact() {
+      if (window.scrollY > 130) actionBar.classList.add('compact');
+      if (window.scrollY < 40) actionBar.classList.remove('compact');
     }
-    form.querySelector('select[name="figure_id"]')?.addEventListener('change', updateFigure);
+    window.addEventListener('scroll', updateCompact, { passive: true });
 
     seriesToggles.forEach((toggle) => {
       toggle.addEventListener('change', () => {
@@ -211,7 +225,7 @@
     });
 
     updateTotals();
-    updateFigure();
+    updateCompact();
 
     form.addEventListener('formdata', (event) => {
       event.formData.delete('selected_album_ids');
