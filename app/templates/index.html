@@ -145,7 +145,7 @@
         total = checkboxes
           .filter((box) => box.checked)
           .reduce((sum, box) => sum + Number(box.dataset.duration || 0), 0);
-        durationHintNode.textContent = 'That would exceed 90 minutes — pick a shorter mix.';
+        durationHintNode.textContent = '90 min max';
       } else {
         durationHintNode.textContent = '';
       }
@@ -236,7 +236,7 @@
       const hasSelection = checkboxes.some((box) => box.checked);
       if (!hasSelection) {
         event.preventDefault();
-        durationHintNode.textContent = 'Select at least one story before uploading.';
+        durationHintNode.textContent = 'Select a story';
         return;
       }
       const overlay = document.getElementById('upload-overlay');
