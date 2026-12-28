@@ -1,0 +1,45 @@
+<details class="analytics-settings">
+  <summary>Settings</summary>
+  {% if analytics_enabled %}
+    <label><input type="checkbox" id="analytics-opt-in" /> Share anonymous usage statistics</label>
+    <small>Anonymous visit data only. This setting is saved in this browser.</small>
+  {% else %}
+    <small>Anonymous usage statistics are disabled for this container.</small>
+  {% endif %}
+</details>
+{% if analytics_enabled %}
+<script>
+  const analyticsOptIn = document.getElementById('analytics-opt-in');
+  const analyticsPreference = 'tonieselector-analytics-disabled';
+  analyticsOptIn.checked = localStorage.getItem(analyticsPreference) !== '1';
+  analyticsOptIn.addEventListener('change', () => {
+    if (analyticsOptIn.checked) {
+      localStorage.removeItem(analyticsPreference);
+    } else {
+      localStorage.setItem(analyticsPreference, '1');
+    }
+    window.location.reload();
+  });
+  if (analyticsOptIn.checked) {
+    const analyticsScript = document.createElement('script');
+    analyticsScript.dataset.goatcounter = 'https://tonieselector.goatcounter.com/count';
+    analyticsScript.dataset.goatcounterSettings = JSON.stringify({ no_onload: true, path: location.pathname });
+    analyticsScript.addEventListener('load', () => {
+      if (window.goatcounter.filter()) return;
+      const countUrl = new URL(window.goatcounter.url());
+      countUrl.searchParams.delete('q');
+      countUrl.searchParams.delete('r');
+      fetch(countUrl.href, {
+        mode: 'no-cors',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        keepalive: true,
+      }).catch((error) => console.warn('Analytics request failed:', error));
+    });
+    analyticsScript.src = 'https://gc.zgo.at/count.js';
+    analyticsScript.referrerPolicy = 'no-referrer';
+    analyticsScript.async = true;
+    document.head.append(analyticsScript);
+  }
+</script>
+{% endif %}

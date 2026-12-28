@@ -104,6 +104,22 @@ class FlowTests(unittest.TestCase):
                 self.assertEqual(response.json()["type"], "error")
                 self.assertEqual(upload.await_count, 1)
 
+    def test_analytics_container_switch_controls_both_pages(self):
+        with (
+            Session(self.engine) as session,
+            patch("app.main.MyToniesClient.list_figures", new_callable=AsyncMock, return_value=[]),
+        ):
+            app.dependency_overrides[get_session] = lambda: session
+            self.addCleanup(app.dependency_overrides.clear)
+            client = TestClient(app)
+            for enabled in (True, False):
+                with patch.object(settings, "analytics_enabled", enabled):
+                    for path in ("/", "/manage"):
+                        with self.subTest(enabled=enabled, path=path):
+                            html = client.get(path).text
+                            self.assertEqual("https://gc.zgo.at/count.js" in html, enabled)
+                            self.assertEqual("id=\"analytics-opt-in\"" in html, enabled)
+
 
 if __name__ == "__main__":
     unittest.main()

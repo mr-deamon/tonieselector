@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     figure_options: str = ""
     figure_whitelist: str = ""
     figure_blacklist: str = ""
+    analytics_enabled: bool = True
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

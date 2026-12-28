@@ -72,6 +72,7 @@ async def manage_page(request: Request, db: Session = Depends(get_session)):
             "message_type": message_type,
             "albums": albums,
             "grouped_albums": grouped_albums,
+            "analytics_enabled": settings.analytics_enabled,
         },
     )
 
@@ -125,6 +126,7 @@ async def _build_index_context(request: Request, db: Session, message: str | Non
         "selected_figure_id": selected_figure_id,
         "figure_options": figure_options,
         "figure_api_error": figure_api_error,
+        "analytics_enabled": settings.analytics_enabled,
         "message": message,
         "message_type": message_type,
     }
