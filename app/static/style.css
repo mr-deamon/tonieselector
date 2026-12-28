@@ -97,6 +97,15 @@ body {
   color: var(--text-muted);
 }
 
+.analytics-settings {
+  margin-top: 24px;
+  color: var(--text-muted);
+  font-size: 0.83rem;
+}
+.analytics-settings summary { cursor: pointer; }
+.analytics-settings label { display: block; margin-top: 8px; }
+.analytics-settings small { display: block; margin-top: 4px; }
+
 /* ── Flash messages ─────────────────────────────────────────── */
 .message {
   margin-bottom: 16px;

@@ -58,6 +58,27 @@ config/
 
    - `http://localhost:8000`
 
+### Anonymous usage statistics
+
+TonieSelector optionally collects anonymous usage statistics to help understand how the project is used and to guide future development.
+
+The collected information may include:
+
+- Country (derived from IP address)
+- Browser and operating system
+- Screen size
+- Anonymous visit counts
+
+No Tonie account credentials, API tokens, figurine information or other application data are collected.
+
+Analytics are provided by [GoatCounter](https://www.goatcounter.com/), a privacy-friendly, open-source analytics service. No tracking cookies or persistent visitor identifiers are used.
+
+You can disable analytics at any time under **Settings** on either application page. The choice is saved in your browser; opting out does not affect application functionality. To completely disable analytics for the Docker container, set `ANALYTICS_ENABLED=false` in `.env` and restart the container. When disabled, no analytics script is served.
+
+Everyone can view the statistics at [tonieselector.goatcounter.com](https://tonieselector.goatcounter.com/).
+
+Source code: [analytics implementation](app/templates/_analytics.html).
+
 ## Local run (without Docker)
 
 ```bash
